@@ -1,0 +1,5 @@
+Python is used for artificial intelligence.
+A variable stores data in a program.
+A function is a reusable block of code.
+PyTorch is a machine learning framework.
+A neural network contains layers of connected neurons.

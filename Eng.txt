@@ -1,0 +1,5 @@
+Hello, how are you?
+I am doing well.
+Artificial intelligence is a branch of computer science.
+Python is a popular programming language.
+Machine learning helps computers learn from data.

